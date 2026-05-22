@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Product Verification</title>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --blue: #0066FF;
+      --blue-dark: #0050cc;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --bg: #f3f4f6;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px;
+    }
+
+    /* ─── VERIFY PAGE ─────────────────────────────── */
+    #verify-page {
+      background: #fff;
+      border-radius: 20px;
+      padding: 32px 24px 28px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 32px rgba(0,0,0,.08);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    #verify-page.hiding {
+      opacity: 0;
+      transform: scale(0.96);
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+
+    .brand-logo {
+      height: 110px;
+      width: auto;
+      object-fit: contain;
+      margin: -28px 0 -20px -12px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+
+    .product-card {
+      background: #f8f9ff;
+      border: 1px solid #e0e7ff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .product-icon {
+      width: 44px;
+      height: 44px;
+      background: #e0e7ff;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-size: 22px;
+    }
+
+    .product-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .product-sku {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: 'Courier New', monospace;
+      margin-top: 2px;
+    }
+
+    .field {
+      margin-bottom: 20px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #374151;
+      margin-bottom: 7px;
+    }
+
+    .field input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-size: 15px;
+      font-family: 'Courier New', monospace;
+      color: var(--text);
+      letter-spacing: 2px;
+      background: #fafafa;
+      outline: none;
+      -webkit-user-select: none;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 22px;
+      font-size: 12.5px;
+      color: #16a34a;
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      background: #16a34a;
+      border-radius: 50%;
+      animation: blink 1.8s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    #ok-btn {
+      width: 100%;
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.2px;
+    }
+
+    #ok-btn:active { transform: scale(0.97); background: var(--blue-dark); }
+    #ok-btn:disabled { opacity: 0.7; cursor: default; transform: none; }
+
+    .spinner {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .secure-note {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 16px;
+      font-size: 11.5px;
+      color: #9ca3af;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 22px 0;
+    }
+
+    /* ─── BIRTHDAY PAGE ──────────────────────────── */
+    #birthday-page {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: url('https://i.imgur.com/fAujfHP.png') center/cover no-repeat;
+      background-color: #784ba0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+    }
+
+    #birthday-page.visible { opacity: 1; }
+
+    #birthday-page::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 0;
+    }
+
+    .bday-inner {
+      position: relative;
+      z-index: 1;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 48px 24px;
+      gap: 0;
+    }
+
+    .cake {
+      font-size: 88px;
+      line-height: 1;
+      animation: bounceUp 1.2s cubic-bezier(.36,.07,.19,.97) both;
+      margin-bottom: 24px;
+    }
+
+    @keyframes bounceUp {
+      0% { transform: translateY(40px); opacity: 0; }
+      60% { transform: translateY(-12px); opacity: 1; }
+      80% { transform: translateY(6px); }
+      100% { transform: translateY(0); }
+    }
+
+    .bday-title {
+      font-size: clamp(36px, 10vw, 52px);
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.05;
+      letter-spacing: -1px;
+      text-shadow:
+        1px  1px 0 rgba(0,0,0,0.9),
+       -1px  1px 0 rgba(0,0,0,0.9),
+        1px -1px 0 rgba(0,0,0,0.9),
+       -1px -1px 0 rgba(0,0,0,0.9),
+        0 4px 24px rgba(0,0,0,0.7);
+      animation: fadeSlideUp 0.7s 0.3s ease both;
+      margin-bottom: 8px;
+    }
+
+    .bday-name {
+      display: block;
+      color: #ffe066;
+      text-shadow:
+        1px  1px 0 rgba(0,0,0,0.9),
+       -1px  1px 0 rgba(0,0,0,0.9),
+        1px -1px 0 rgba(0,0,0,0.9),
+       -1px -1px 0 rgba(0,0,0,0.9),
+        0 4px 24px rgba(0,0,0,0.7);
+    }
+
+    .bday-msg {
+      font-size: clamp(15px, 4vw, 18px);
+      color: #fff;
+      line-height: 1.65;
+      max-width: 300px;
+      animation: fadeSlideUp 0.7s 0.55s ease both;
+      margin-top: 16px;
+      margin-bottom: 28px;
+      text-shadow:
+        1px  1px 0 rgba(0,0,0,0.85),
+       -1px  1px 0 rgba(0,0,0,0.85),
+        1px -1px 0 rgba(0,0,0,0.85),
+       -1px -1px 0 rgba(0,0,0,0.85),
+        0 2px 12px rgba(0,0,0,0.6);
+    }
+
+    .hearts {
+      font-size: 36px;
+      animation: fadeSlideUp 0.7s 0.75s ease both, pulse 2s 1.4s ease-in-out infinite;
+      margin-bottom: 24px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+
+    .notes-row {
+      display: flex;
+      gap: 20px;
+      animation: fadeSlideUp 0.7s 0.9s ease both;
+    }
+
+    .note {
+      font-size: 28px;
+      animation: floatNote 2.5s ease-in-out infinite;
+    }
+
+    .note:nth-child(2) { animation-delay: 0.6s; }
+    .note:nth-child(3) { animation-delay: 1.2s; }
+
+    @keyframes floatNote {
+      0%, 100% { transform: translateY(0) rotate(-8deg); opacity: 1; }
+      50% { transform: translateY(-18px) rotate(8deg); opacity: 0.65; }
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── VERIFICATION PAGE ────────────────────── -->
+<div id="verify-page">
+
+  <div class="brand">
+    <img
+      class="brand-logo"
+      src="https://iconlogovector.com/uploads/images/2025/01/sm-678eeeb55cc1d-JOOLA.webp"
+      alt="JOOLA"
+    />
+  </div>
+
+  <h1>Product Verification</h1>
+  <p class="subtitle">Confirm your product authenticity to complete registration and activate your warranty.</p>
+
+  <div class="product-card">
+    <div class="product-icon">🎁</div>
+    <div>
+      <div class="product-name">Perseus Pro V Pickleball Paddle</div>
+      <div class="product-sku">SKU: Simone Jardim</div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="code-input">Verification Code</label>
+    <input id="code-input" type="text" value="BD-J4Z1-2025" readonly />
+  </div>
+
+  <div class="status-row">
+    <span class="status-dot"></span>
+    Code detected — ready to verify
+  </div>
+
+  <button id="ok-btn" onclick="handleVerify()">
+    <span id="btn-label">OK</span>
+    <span class="spinner" id="spinner"></span>
+  </button>
+
+  <div class="secure-note">
+    <svg width="11" height="11" viewBox="0 0 24 24" fill="#9ca3af">
+      <path d="M12 2L3 6v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V6l-9-4z"/>
+    </svg>
+    256-bit encrypted &nbsp;·&nbsp; SSL secured
+  </div>
+
+</div>
+
+<!-- ── BIRTHDAY PAGE ────────────────────────── -->
+<div id="birthday-page">
+  <div class="bday-inner">
+    <div class="cake">🎂</div>
+    <h1 class="bday-title">
+      Happy Birthday
+      <span class="bday-name">Jazi! 🎉</span>
+    </h1>
+    <p class="bday-msg">
+      Wishing you a day overflowing with joy, laughter, and all the love you deserve.
+      May this year bring you everything you've ever dreamed of! Enjoy your new paddle 🌟
+    </p>
+    <div class="hearts">💖&nbsp;&nbsp;💜&nbsp;&nbsp;💖</div>
+    <div class="notes-row">
+      <span class="note">🎵</span>
+      <span class="note">🎶</span>
+      <span class="note">🎵</span>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── VERIFY → REVEAL ──────────────────────────── */
+function handleVerify() {
+  const btn = document.getElementById('ok-btn');
+  const label = document.getElementById('btn-label');
+  const spinner = document.getElementById('spinner');
+
+  btn.disabled = true;
+  label.textContent = 'Verifying…';
+  spinner.style.display = 'block';
+
+  setTimeout(() => {
+    // Fade out verify page
+    document.getElementById('verify-page').classList.add('hiding');
+
+    setTimeout(() => {
+      document.getElementById('verify-page').style.display = 'none';
+      const bday = document.getElementById('birthday-page');
+      bday.style.display = 'block';
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          bday.classList.add('visible');
+          playHappyBirthday();
+          launchConfetti();
+        });
+      });
+    }, 400);
+  }, 1400);
+}
+
+/* ─── CONFETTI ─────────────────────────────────── */
+function launchConfetti() {
+  const colors = ['#ff3cac', '#784ba0', '#2b86c5', '#ffe066', '#ff9f43', '#4ecdc4'];
+
+  // Opening burst
+  confetti({ particleCount: 180, spread: 80, origin: { y: 0.55 }, colors });
+
+  // Continuous sides
+  const end = Date.now() + 7000;
+  (function frame() {
+    confetti({ particleCount: 4, angle: 60,  spread: 50, origin: { x: 0, y: 0.65 }, colors });
+    confetti({ particleCount: 4, angle: 120, spread: 50, origin: { x: 1, y: 0.65 }, colors });
+    if (Date.now() < end) requestAnimationFrame(frame);
+  }());
+
+  // Second burst at 1.5s
+  setTimeout(() => {
+    confetti({ particleCount: 120, spread: 100, origin: { y: 0.45 }, colors });
+  }, 1500);
+}
+
+/* ─── HAPPY BIRTHDAY (Web Audio) ───────────────── */
+function playHappyBirthday() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ctx = new AC();
+
+  const G4 = 392.00, A4 = 440.00, B4 = 493.88,
+        C5 = 523.25, D5 = 587.33, E5 = 659.25,
+        F5 = 698.46, G5 = 783.99;
+
+  const BPM   = 108;
+  const beat  = 60 / BPM;
+
+  /* [freq, beats]  — 0 = rest */
+  const song = [
+    /* "Happy Birthday to you" */
+    [G4,0.75],[G4,0.25],[A4,1],[G4,1],[C5,1],[B4,2],[0,0.5],
+    /* "Happy Birthday to you" */
+    [G4,0.75],[G4,0.25],[A4,1],[G4,1],[D5,1],[C5,2],[0,0.5],
+    /* "Happy Birthday dear Jazi" */
+    [G4,0.75],[G4,0.25],[G5,1],[E5,1],[C5,1],[B4,1],[A4,2],[0,0.5],
+    /* "Happy Birthday to you" */
+    [F5,0.75],[F5,0.25],[E5,1],[C5,1],[D5,1],[C5,3],
+  ];
+
+  let t = ctx.currentTime + 0.05;
+
+  song.forEach(([freq, beats]) => {
+    const dur = beats * beat;
+    if (freq > 0) {
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      // Light vibrato
+      const lfo  = ctx.createOscillator();
+      const lfoG = ctx.createGain();
+      lfo.frequency.value = 5.5;
+      lfoG.gain.value     = 4;
+      lfo.connect(lfoG);
+      lfoG.connect(osc.frequency);
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.28, t + 0.03);
+      gain.gain.setValueAtTime(0.28, t + dur * 0.75);
+      gain.gain.linearRampToValueAtTime(0, t + dur * 0.95);
+
+      osc.start(t);  lfo.start(t);
+      osc.stop(t + dur); lfo.stop(t + dur);
+    }
+    t += dur;
+  });
+}
+</script>
+</body>
+</html>
